@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TimeBuddy PRO Ultimate</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4da3ff">
+    <style>
+        /* ===== STYLE DASAR ===== */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #fff4c2;
+            color: #333;
+            margin:0;
+            padding:0;
+        }
+        header {
+            background-color: #4da3ff;
+            color: white;
+            text-align:center;
+            padding:20px;
+            font-size:2em;
+            font-weight:bold;
+        }
+        .container {
+            padding: 20px;
+            max-width: 700px;
+            margin:auto;
+        }
+        input, select, button {
+            padding:10px;
+            margin:5px 0;
+            width:100%;
+            border-radius:8px;
+            border:1px solid #ccc;
+            font-size:1em;
+        }
+        button {
+            background-color:#4da3ff;
+            color:white;
+            font-weight:bold;
+            cursor:pointer;
+        }
+        button:hover { background-color:#3390e0; }
+        .section {
+            margin:15px 0;
+        }
+        img.section {
+            width:100%;
+            max-height:120px;
+            object-fit:cover;
+            border-radius:12px;
+            margin-bottom:10px;
+        }
+        #schedule-list div {
+            background:#e0f0ff;
+            margin-bottom:10px;
+            padding:10px;
+            border-radius:10px;
+            display:flex;
+            align-items:center;
+        }
+        #schedule-list img {
+            width:50px;
+            height:50px;
+            border-radius:50%;
+            margin-right:10px;
+        }
+        canvas { margin-top:20px; }
+    </style>
+</head>
+<body>
+    <header>TimeBuddy PRO Ultimate</header>
+    <div class="container">
+        <!-- Profil -->
+        <div class="section">
+            <label>Nama User:</label>
+            <input type="text" id="username" placeholder="Masukkan nama kamu">
+            <label>Foto Profil (URL):</label>
+            <input type="text" id="userphoto" placeholder="URL foto profil">
+        </div>
+
+        <!-- Input Jadwal -->
+        <div class="section">
+            <label>Jam Kegiatan:</label>
+            <input type="time" id="jam">
+            <label>Nama Kegiatan:</label>
+            <input type="text" id="kegiatan" placeholder="Misal: Belajar Matematika">
+            <label>Gambar Kegiatan (URL):</label>
+            <input type="text" id="imgkegiatan" placeholder="URL gambar kecil">
+            <button onclick="tambahJadwal()">Tambah Kegiatan</button>
+        </div>
+
+        <!-- Jadwal -->
+        <div class="section">
+            <h3>Jadwal Hari Ini:</h3>
+            <div id="schedule-list"></div>
+        </div>
+
+        <!-- Diagram Produktivitas -->
+        <div class="section">
+            <h3>Diagram Produktivitas:</h3>
+            <canvas id="myChart" width="400" height="200"></canvas>
+        </div>
+
+        <!-- Export PDF / Print -->
+        <div class="section">
+            <button onclick="window.print()">Export / Print Jadwal</button>
+        </div>
+
+        <!-- Tombol instruksi Add to Home Screen -->
+        <div class="section">
+            <button onclick="alert('Di Chrome/Edge: klik menu ⋮ → Add to Home Screen.\nDi Safari: klik share → Add to Home Screen.')">📲 Cara Add to Home Screen</button>
+        </div>
+    </div>
+
+    <!-- JS -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        let jadwal = [];
+        let kategoriCount = {};
+
+        function tambahJadwal(){
+            const username = document.getElementById('username').value || 'User';
+            const userphoto = document.getElementById('userphoto').value || 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_960_720.png';
+            const jam = document.getElementById('jam').value;
+            const kegiatan = document.getElementById('kegiatan').value;
+            const img = document.getElementById('imgkegiatan').value || 'https://cdn.pixabay.com/photo/2017/08/06/00/36/notebook-2595743_1280.jpg';
+            if(!jam || !kegiatan){ alert('Isi jam dan kegiatan dulu!'); return; }
+
+            jadwal.push({jam, kegiatan, img, username, userphoto});
+            // Update kategoriCount
+            kategoriCount[kegiatan] = (kategoriCount[kegiatan] || 0)+1;
+            tampilJadwal();
+            updateChart();
+        }
+
+        function tampilJadwal(){
+            const div = document.getElementById('schedule-list');
+            div.innerHTML='';
+            jadwal.forEach(j=>{
+                div.innerHTML+=`
+                <div>
+                    <img src="${j.userphoto}" alt="Profil">
+                    <div>
+                        <strong>${j.jam}</strong> - ${j.kegiatan}<br>
+                        <img src="${j.img}" alt="Kegiatan" style="width:100px; height:60px; object-fit:cover; margin-top:5px;">
+                    </div>
+                </div>`;
+            });
+        }
+
+        // Chart.js
+        const ctx = document.getElementById('myChart').getContext('2d');
+        const myChart = new Chart(ctx, {
+            type: 'bar',
+            data: { labels: [], datasets:[{label:'Jumlah Kegiatan', data:[], backgroundColor:'#4da3ff'}] },
+            options:{ responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}} }
+        });
+
+        function updateChart(){
+            myChart.data.labels = Object.keys(kategoriCount);
+            myChart.data.datasets[0].data = Object.values(kategoriCount);
+            myChart.update();
+        }
+
+        // Service Worker untuk PWA
+        if('serviceWorker' in navigator){
+            navigator.serviceWorker.register('sw.js')
+            .then(()=>console.log('Service Worker terdaftar'));
+        }
+    </script>
+</body>
+</html>
